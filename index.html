@@ -218,6 +218,42 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .meta{margin:.25rem 0 0;color:var(--muted);font-size:.9375rem}
 .note{margin:.45rem 0 0;font-size:.9375rem;max-width:62ch}
 
+/* ---------- Project entry motion ---------- */
+/* Hover / focus: colors ease, the leader draws in maroon, an arrow slides in. */
+#projects .entry-head h3,
+#projects .tail{transition:color .25s ease}
+#projects .entry-head h3::after{
+  content:"\2192";
+  display:inline-block;
+  margin-left:.45em;
+  opacity:0;
+  transform:translateX(-.35em);
+  transition:opacity .25s ease,transform .25s ease;
+}
+#projects .leader{position:relative}
+#projects .leader::after{
+  content:"";
+  position:absolute;left:0;right:0;bottom:-1px;
+  border-bottom:1px solid var(--accent);
+  transform:scaleX(0);transform-origin:left center;
+  transition:transform .45s cubic-bezier(.2,.7,.2,1);
+}
+#projects .entry-link:hover .entry-head h3::after,
+#projects .entry-link:focus-visible .entry-head h3::after{opacity:1;transform:none}
+#projects .entry-link:hover .leader::after,
+#projects .entry-link:focus-visible .leader::after{transform:scaleX(1)}
+#projects .entry-link:focus-visible h3,
+#projects .entry-link:focus-visible .tail{color:var(--accent)}
+
+/* Scroll reveal: only when JS has set .reveal-on (it skips reduced motion). */
+.reveal-on #projects .entry{
+  opacity:0;
+  transform:translateY(12px);
+  transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1);
+  transition-delay:calc(var(--i,0) * 110ms);
+}
+.reveal-on #projects .entry.is-in{opacity:1;transform:none}
+
 /* ---------- Contact form ---------- */
 .form{max-width:32rem}
 .field{margin-bottom:1.5rem}
@@ -269,7 +305,11 @@ footer .copy{margin-left:auto}
   footer .copy{margin-left:0;flex-basis:100%}
 }
 
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  #projects .entry-head h3::after,
+  #projects .leader::after{transition:none}
+}
 
 @media print{
   :root{--paper:#fff;--rule:#ccc;--mark:#999;--muted:#444;--accent:#000}
@@ -277,10 +317,19 @@ footer .copy{margin-left:auto}
   .wrap{max-width:none;padding:0}
   .block{break-inside:avoid;padding:1.1rem 0}
   .entry{break-inside:avoid}
+  .reveal-on #projects .entry{opacity:1;transform:none}
+  #projects .entry-head h3::after{display:none}
   body{font-size:10.5pt}
   a{text-decoration:none}
 }
 </style>
+<script>
+  // Turn on the project scroll reveal only where it can run and is wanted.
+  if ('IntersectionObserver' in window &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('reveal-on');
+  }
+</script>
 </head>
 <body>
 
@@ -393,5 +442,22 @@ footer .copy{margin-left:auto}
   </footer>
 
 </div>
+
+<script>
+  // Fade the project entries up, one after another, when they scroll into view.
+  (function () {
+    if (!document.documentElement.classList.contains('reveal-on')) return;
+    var entries = document.querySelectorAll('#projects .entry');
+    entries.forEach(function (el, i) { el.style.setProperty('--i', i); });
+    var io = new IntersectionObserver(function (items) {
+      items.forEach(function (item) {
+        if (!item.isIntersecting) return;
+        item.target.classList.add('is-in');
+        io.unobserve(item.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.15 });
+    entries.forEach(function (el) { io.observe(el); });
+  })();
+</script>
 </body>
 </html>
